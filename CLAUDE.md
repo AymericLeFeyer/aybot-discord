@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 2026-12-13
 
-Monorepo npm workspaces : `server/` (Node 24 + Express 5, polling YouTube, envoi webhooks) et `web/` (React 19 + Vite 8 + Vibe Design 1.5.2). Pas de bot Discord : uniquement des webhooks. Pas de clé API YouTube : flux RSS public.
+Monorepo npm workspaces : `server/` (Node 24 + Express 5, polling YouTube, envoi webhooks) et `web/` (React 19 + Vite 8 + Vibe Design 1.6.0). Pas de bot Discord : uniquement des webhooks. Pas de clé API YouTube : flux RSS public.
 
 ## Commandes (racine)
 
@@ -26,8 +26,8 @@ CI : `.github/workflows/ci.yml` → lint, format:check, typecheck, test, build (
 ## Stack & versions à respecter
 
 - **TypeScript ~6.0** (pas 7.x) : `typescript-eslint` exige `<6.1`. Pas de `baseUrl` dans les tsconfig (déprécié en TS 6 → erreur TS5101) ; `paths` suffit.
-- **Vibe Design** (design system commun, paquet `vibe-design` installé depuis la release GitHub `v1.5.2`, sources TS compilées par l'app) : `vibeDesign({ app: 'aybot' })` dans `vite.config.ts` (thème posé avant le rendu par `/vibe-theme.js`), `@import 'vibe-design/theme.css'` dans `web/src/index.css` (qui ne définit que les couleurs de données `--c-yt`, `--c-short`, `--c-discord`), `<VibeToaster />` dans `main.tsx`. Pas d'autre design system (shadcn retiré) : classes `.panel .label .num .btn .btn-primary .chip .hud-tag`, composants `AppShell`, `Panel`, `PageHeader`, `Stat`, `Notice`, `Empty`, `BriefTag`, `Indices`, `HudPop`, `HudStat`, `StatusDot`…
-- Le source de `vibe-design` est typé avec les options du tsconfig de l'app : `noUncheckedIndexedAccess` a été retiré de `web/tsconfig.app.json` (le paquet ne le respecte pas).
+- **Vibe Design** (design system commun, paquet `vibe-design` installé depuis la release GitHub `v1.6.0`, sources TS compilées par l'app) : `vibeDesign({ app: 'aybot' })` dans `vite.config.ts` (thème posé avant le rendu par `/vibe-theme.js`), `@import 'vibe-design/theme.css'` dans `web/src/index.css` (qui ne définit que les couleurs de données `--c-yt`, `--c-short`, `--c-discord`), `<VibeToaster />` dans `main.tsx`. Pas d'autre design system (shadcn retiré) : classes `.panel .label .num .btn .btn-primary .chip .hud-tag`, composants `AppShell`, `Panel`, `PageHeader`, `Stat`, `Notice`, `Empty`, `BriefTag`, `Indices`, `HudPop`, `HudStat`, `StatusDot`…
+- Le source de `vibe-design` est typé avec les options du tsconfig de l'app : `noUncheckedIndexedAccess` est actif dans `web/tsconfig.app.json` (le paquet le respecte depuis 1.6.0).
 - Front : react-router 8 (routes dans `presentation/App.tsx`), @tanstack/react-query 5 (les hooks appellent `useCases` dans leurs `queryFn`), sonner.
 
 ## Configuration serveur (`server/.env`, voir `.env.example`)

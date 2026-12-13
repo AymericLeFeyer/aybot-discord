@@ -16,7 +16,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
-    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.5.2/vibe-design-1.5.2.tgz",
+    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.6.0/vibe-design-1.6.0.tgz",
     "vite": "^8.3.0"
   },
   "dependencies": {
