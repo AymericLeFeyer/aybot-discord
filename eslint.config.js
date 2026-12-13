@@ -26,10 +26,5 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
-  {
-    // Composants générés par shadcn : exportent aussi leurs variantes.
-    files: ['web/src/presentation/components/ui/**/*.tsx'],
-    rules: { 'react-refresh/only-export-components': 'off' },
-  },
   prettier,
 );

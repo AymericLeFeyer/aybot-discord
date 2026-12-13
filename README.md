@@ -1,10 +1,16 @@
 # AyBot
 
+[![Vibe Design](https://img.shields.io/badge/Vibe%20Design-1.5.2-0ea5e9)](https://github.com/AymericLeFeyer/vibe-design)
+
 Surveille des chaînes YouTube toutes les 5 minutes et publie chaque nouvelle vidéo sur Discord via webhook, avec un message personnalisé.
 
 - Aucune clé d'API YouTube : utilise le flux RSS public des chaînes.
 - Aucun bot Discord à créer : un simple webhook de salon suffit.
-- Interface web pour ajouter une chaîne, un webhook et le message (aperçu en direct, bouton de test).
+- Interface web en [Vibe Design](https://github.com/AymericLeFeyer/vibe-design) (thème « salle de contrôle », sombre et clair) :
+  - **Contrôle** : le scan du relais (le cœur du bot avec le compte à rebours du prochain passage et ses derniers passages, les vidéos des 7 derniers jours, les chaînes YouTube à gauche et les salons Discord à droite, reliés au cœur), « En bref » et trois indices (fiabilité, activité des chaînes, réactivité) ;
+  - **Abonnements** : ajouter une chaîne, un webhook et le message (aperçu en direct), tester, modifier, mettre en pause, supprimer ;
+  - **Journal** : envois Discord, publications lues dans les flux, passages du poller (en mémoire depuis le démarrage du serveur).
+- Barre latérale : état de YouTube (flux RSS) et de Discord (webhooks relus au plus tous les quarts d’heure, sans rien envoyer).
 
 ## Démarrage
 
@@ -20,7 +26,7 @@ npm run build
 npm start            # API + interface sur http://localhost:3000
 ```
 
-Configuration : copier `server/.env.example` vers `server/.env` (port, intervalle, fichier de données, mot de passe optionnel).
+Configuration : copier `server/.env.example` vers `server/.env` (port, intervalle, fichier de données). Aucune nouvelle variable d’environnement.
 
 ## Utilisation
 

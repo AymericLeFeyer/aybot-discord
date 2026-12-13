@@ -9,17 +9,14 @@ function formatDiscord(text: string): ReactNode[] {
     if (/^\*[^*]+\*$/.test(token)) return <em key={index}>{token.slice(1, -1)}</em>;
     if (/^https?:\/\//.test(token)) {
       return (
-        <span key={index} className="text-sky-600 dark:text-sky-400 break-all">
+        <span key={index} className="break-all text-hud">
           {token}
         </span>
       );
     }
     if (token === '@everyone' || token === '@here') {
       return (
-        <span
-          key={index}
-          className="rounded bg-indigo-500/15 px-0.5 text-indigo-600 dark:text-indigo-300"
-        >
+        <span key={index} className="rounded bg-discord/15 px-0.5 text-discord">
           {token}
         </span>
       );
@@ -33,25 +30,26 @@ interface MessagePreviewProps {
   values: PreviewValues;
 }
 
+/** Aperçu du message tel qu'il apparaîtra dans le salon Discord. */
 export function MessagePreview({ template, values }: MessagePreviewProps) {
   const rendered = renderMessage(template, values);
   return (
-    <div className="rounded-lg border bg-muted/40 p-3">
+    <div className="rounded-md border border-line bg-panel-2 p-3">
       <div className="flex gap-3">
         <img src="/logo.svg" alt="" className="size-9 shrink-0 rounded-full" />
         <div className="min-w-0 text-sm">
           <div className="mb-0.5 flex items-baseline gap-2">
-            <span className="font-medium">AyBot</span>
-            <span className="rounded bg-indigo-500 px-1 text-[0.625rem] font-semibold text-white">
+            <span className="font-semibold">AyBot</span>
+            <span className="rounded bg-discord px-1 text-[0.625rem] font-semibold text-white">
               APP
             </span>
-            <span className="text-xs text-muted-foreground">Aujourd’hui</span>
+            <span className="text-xs text-muted">Aujourd’hui</span>
           </div>
-          <p className="whitespace-pre-wrap break-words">
+          <p className="whitespace-pre-wrap break-words text-text/90">
             {rendered.trim() ? (
               formatDiscord(rendered)
             ) : (
-              <span className="text-muted-foreground italic">Message vide</span>
+              <span className="italic text-muted">Message vide</span>
             )}
           </p>
         </div>

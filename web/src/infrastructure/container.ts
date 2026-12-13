@@ -1,5 +1,7 @@
 import {
+  GetActivity,
   GetMonitorStatus,
+  GetWebhookStates,
   TriggerCheck,
 } from '@/application/monitoring/usecases/monitoringUseCases';
 import {
@@ -24,4 +26,6 @@ export const useCases = {
   sendTestNotification: new SendTestNotification(subscriptionRepository),
   getMonitorStatus: new GetMonitorStatus(monitorRepository),
   triggerCheck: new TriggerCheck(monitorRepository),
+  getActivity: new GetActivity(monitorRepository),
+  getWebhookStates: new GetWebhookStates(monitorRepository),
 };

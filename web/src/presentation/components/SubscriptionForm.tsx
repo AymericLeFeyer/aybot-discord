@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2Icon } from 'lucide-react';
+import { cx } from 'vibe-design';
 import type {
   CreateSubscriptionInput,
   Subscription,
@@ -7,11 +8,11 @@ import type {
 import { DEFAULT_MESSAGE, isDiscordWebhookUrl } from '@/domain/subscription/services/message';
 import { MessageEditor } from '@/presentation/components/MessageEditor';
 import { MessagePreview } from '@/presentation/components/MessagePreview';
-import { Button } from '@/presentation/components/ui/button';
-import { Input } from '@/presentation/components/ui/input';
-import { Label } from '@/presentation/components/ui/label';
-import { Switch } from '@/presentation/components/ui/switch';
+import { Toggle } from '@/presentation/components/Toggle';
 import { errorMessage } from '@/shared/errors';
+
+const LABEL = 'label block !text-[10px]';
+const HINT = 'text-[11.5px] text-muted';
 
 interface SubscriptionFormProps {
   /** Abonnement existant : mode édition (la chaîne n'est plus modifiable). */
@@ -61,23 +62,29 @@ export function SubscriptionForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       {!subscription && (
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-channel`}>Chaîne YouTube</Label>
-          <Input
+          <label htmlFor={`${idPrefix}-channel`} className={LABEL}>
+            Chaîne YouTube
+          </label>
+          <input
             id={`${idPrefix}-channel`}
+            className="w-full"
             value={channel}
             onChange={(event) => setChannel(event.target.value)}
             placeholder="https://www.youtube.com/@MaChaine"
             required
             autoComplete="off"
           />
-          <p className="text-xs text-muted-foreground">URL de la chaîne, @handle ou ID UC…</p>
+          <p className={HINT}>URL de la chaîne, @handle ou ID UC…</p>
         </div>
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-webhook`}>Webhook Discord</Label>
-        <Input
+        <label htmlFor={`${idPrefix}-webhook`} className={LABEL}>
+          Webhook Discord
+        </label>
+        <input
           id={`${idPrefix}-webhook`}
+          className={cx('w-full font-mono text-xs', webhookInvalid && '!border-bad')}
           type="url"
           value={webhookUrl}
           onChange={(event) => setWebhookUrl(event.target.value)}
@@ -86,7 +93,7 @@ export function SubscriptionForm({
           required
           autoComplete="off"
         />
-        <p className="text-xs text-muted-foreground">
+        <p className={cx(HINT, webhookInvalid && '!text-bad')}>
           {webhookInvalid
             ? 'Cette URL ne ressemble pas à un webhook Discord.'
             : 'Salon Discord → Paramètres → Intégrations → Webhooks → Copier l’URL.'}
@@ -94,12 +101,14 @@ export function SubscriptionForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-message`}>Message</Label>
+        <label htmlFor={`${idPrefix}-message`} className={LABEL}>
+          Message
+        </label>
         <MessageEditor id={`${idPrefix}-message`} value={message} onChange={setMessage} />
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-sm font-medium">Aperçu</span>
+        <span className={LABEL}>Aperçu</span>
         <MessagePreview
           template={message}
           values={{
@@ -112,35 +121,32 @@ export function SubscriptionForm({
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor={`${idPrefix}-shorts`} className="flex-col items-start gap-0.5">
-          <span>Inclure les Shorts</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            Notifier aussi les vidéos courtes
-          </span>
-        </Label>
-        <Switch
-          id={`${idPrefix}-shorts`}
-          checked={includeShorts}
-          onCheckedChange={setIncludeShorts}
-        />
+        <label htmlFor={`${idPrefix}-shorts`} className="flex flex-col gap-0.5">
+          <span className="text-sm">Inclure les Shorts</span>
+          <span className={HINT}>Notifier aussi les vidéos courtes</span>
+        </label>
+        <Toggle id={`${idPrefix}-shorts`} checked={includeShorts} onChange={setIncludeShorts} />
       </div>
 
       {error && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad"
+        >
           {error}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting}>
+          <button type="button" className="btn" onClick={onCancel} disabled={submitting}>
             Annuler
-          </Button>
+          </button>
         )}
-        <Button type="submit" disabled={submitting || webhookInvalid}>
-          {submitting && <Loader2Icon className="animate-spin" />}
+        <button type="submit" className="btn btn-primary" disabled={submitting || webhookInvalid}>
+          {submitting && <Loader2Icon size={14} className="animate-spin" />}
           {submitLabel}
-        </Button>
+        </button>
       </div>
     </form>
   );

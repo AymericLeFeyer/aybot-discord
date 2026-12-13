@@ -1,4 +1,7 @@
-import type { CheckSubscriptions } from '../../application/subscription/usecases/CheckSubscriptions.js';
+import type {
+  CheckReport,
+  CheckSubscriptions,
+} from '../../application/subscription/usecases/CheckSubscriptions.js';
 import { errorMessage } from '../../shared/errors.js';
 import { logger } from '../../shared/logger.js';
 
@@ -7,6 +10,12 @@ export interface PollerStatus {
   running: boolean;
   lastRunAt: string | null;
   nextRunAt: string | null;
+}
+
+/** Un passage terminé (pour le journal d'activité). */
+export interface PollerRun extends CheckReport {
+  at: string;
+  durationMs: number;
 }
 
 /** Lance CheckSubscriptions au démarrage puis à intervalle régulier, sans chevauchement. */
@@ -19,6 +28,7 @@ export class Poller {
   constructor(
     private readonly checkSubscriptions: CheckSubscriptions,
     private readonly intervalMinutes: number,
+    private readonly onRun?: (run: PollerRun) => void,
   ) {}
 
   start(): void {
@@ -42,8 +52,10 @@ export class Poller {
   async runNow(): Promise<boolean> {
     if (this.running) return false;
     this.running = true;
+    const startedAt = performance.now();
+    let report: CheckReport = { checked: 0, notified: 0, errors: 0 };
     try {
-      const report = await this.checkSubscriptions.execute();
+      report = await this.checkSubscriptions.execute();
       if (report.checked > 0 || report.errors > 0) {
         logger.info(
           `Vérification terminée : ${report.checked} abonnement(s), ${report.notified} notification(s), ${report.errors} erreur(s).`,
@@ -51,9 +63,15 @@ export class Poller {
       }
     } catch (error) {
       logger.error('Vérification échouée :', errorMessage(error));
+      report = { ...report, errors: report.errors + 1 };
     } finally {
       this.running = false;
       this.lastRunAt = new Date();
+      this.onRun?.({
+        ...report,
+        at: this.lastRunAt.toISOString(),
+        durationMs: Math.round(performance.now() - startedAt),
+      });
     }
     return true;
   }

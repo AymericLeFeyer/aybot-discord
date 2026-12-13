@@ -64,9 +64,16 @@ export class CheckSubscriptions {
 
     for (const video of newVideos) {
       try {
-        await this.notifier.send(subscription.webhookUrl, {
-          content: renderMessage(subscription.message, video),
-        });
+        await this.notifier.send(
+          subscription.webhookUrl,
+          { content: renderMessage(subscription.message, video) },
+          {
+            subscriptionId: subscription.id,
+            channelName: feed.channel.name,
+            videoTitle: video.title,
+            videoUrl: video.url,
+          },
+        );
         notifiedIds.push(video.id);
         logger.info(
           `Notifié « ${video.title} » (${feed.channel.name}) → abonnement ${subscription.id}`,

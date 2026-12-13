@@ -1,8 +1,8 @@
 # AyBot — Notifications YouTube → Discord
 
-Dernière mise à jour : 2026-09-16
+Dernière mise à jour : 2026-12-13
 
-Monorepo npm workspaces : `server/` (Node 24 + Express 5, polling YouTube, envoi webhooks) et `web/` (React 19 + Vite 8 + shadcn/ui). Pas de bot Discord : uniquement des webhooks. Pas de clé API YouTube : flux RSS public.
+Monorepo npm workspaces : `server/` (Node 24 + Express 5, polling YouTube, envoi webhooks) et `web/` (React 19 + Vite 8 + Vibe Design 1.5.2). Pas de bot Discord : uniquement des webhooks. Pas de clé API YouTube : flux RSS public.
 
 ## Commandes (racine)
 
@@ -26,8 +26,9 @@ CI : `.github/workflows/ci.yml` → lint, format:check, typecheck, test, build (
 ## Stack & versions à respecter
 
 - **TypeScript ~6.0** (pas 7.x) : `typescript-eslint` exige `<6.1`. Pas de `baseUrl` dans les tsconfig (déprécié en TS 6 → erreur TS5101) ; `paths` suffit.
-- **shadcn/ui** (style `radix-nova`, Tailwind v4, lucide). Les composants générés importent `cn` depuis le paquet npm `cn` (pas clsx/tailwind-merge). Aliases dans `web/components.json` redirigés vers la structure DDD : ui → `@/presentation/components/ui`, utils → `@/shared/lib/utils`. Ajouter un composant : `cd web && npx shadcn@latest add <nom>`.
-- `sonner.tsx` modifié : `next-themes` retiré, `theme="system"`. Le thème sombre = classe `.dark` sur `<html>` pilotée par `prefers-color-scheme` dans `web/src/main.tsx`.
+- **Vibe Design** (design system commun, paquet `vibe-design` installé depuis la release GitHub `v1.5.2`, sources TS compilées par l'app) : `vibeDesign({ app: 'aybot' })` dans `vite.config.ts` (thème posé avant le rendu par `/vibe-theme.js`), `@import 'vibe-design/theme.css'` dans `web/src/index.css` (qui ne définit que les couleurs de données `--c-yt`, `--c-short`, `--c-discord`), `<VibeToaster />` dans `main.tsx`. Pas d'autre design system (shadcn retiré) : classes `.panel .label .num .btn .btn-primary .chip .hud-tag`, composants `AppShell`, `Panel`, `PageHeader`, `Stat`, `Notice`, `Empty`, `BriefTag`, `Indices`, `HudPop`, `HudStat`, `StatusDot`…
+- Le source de `vibe-design` est typé avec les options du tsconfig de l'app : `noUncheckedIndexedAccess` a été retiré de `web/tsconfig.app.json` (le paquet ne le respecte pas).
+- Front : react-router 8 (routes dans `presentation/App.tsx`), @tanstack/react-query 5 (les hooks appellent `useCases` dans leurs `queryFn`), sonner.
 
 ## Configuration serveur (`server/.env`, voir `.env.example`)
 
@@ -63,6 +64,12 @@ CI : `.github/workflows/ci.yml` → lint, format:check, typecheck, test, build (
 
 - `NotificationGateway.send(webhookUrl, {content})`. Impl : `DiscordWebhookClient` (retry sur 429 via `retry_after`, 3 tentatives).
 
+### monitoring (lecture seule, `infrastructure/monitoring`)
+
+- `ActivityLog` (en mémoire, remis à zéro au redémarrage) : décore les passerelles YouTube (`youtubeGateway`) et Discord (`notificationGateway(inner, 'notification' | 'test')`) sans changer leur comportement ; garde les 288 derniers passages (callback `onRun` du `Poller`), les 100 derniers envois (jamais le jeton du webhook), le dernier flux lu par chaîne, les compteurs et latences.
+- `NotificationGateway.send` accepte un 3e argument facultatif `context` (abonnement, chaîne, vidéo) utilisé uniquement par le journal.
+- `DiscordWebhookProbe` : GET sur l'URL de chaque webhook (aucun message envoyé), au plus une fois par 15 min, pour connaître nom, serveur, salon et détecter un webhook supprimé.
+
 ### Infra transverse
 
 - `Poller` (`infrastructure/scheduler`) : run au démarrage puis `setInterval`, pas de chevauchement (`runNow()` → false si déjà en cours).
@@ -70,34 +77,41 @@ CI : `.github/workflows/ci.yml` → lint, format:check, typecheck, test, build (
 
 ## Endpoints API
 
-| Méthode | Route                         | Body / Réponse                                                             |
-| ------- | ----------------------------- | -------------------------------------------------------------------------- |
-| GET     | `/healthz`                    | → `{ok: true}` (healthcheck Docker)                                        |
-| GET     | `/api/status`                 | → `{intervalMinutes, running, lastRunAt, nextRunAt}`                       |
-| POST    | `/api/check`                  | lance une vérification et attend la fin → status ; 409 si déjà en cours    |
-| GET     | `/api/subscriptions`          | → `Subscription[]` (sans `knownVideoIds`)                                  |
-| POST    | `/api/subscriptions`          | `{channel, webhookUrl, message, includeShorts?=true}` → 201 `Subscription` |
-| PATCH   | `/api/subscriptions/:id`      | `{webhookUrl?, message?, enabled?, includeShorts?}` → `Subscription`       |
-| DELETE  | `/api/subscriptions/:id`      | → 204                                                                      |
-| POST    | `/api/subscriptions/:id/test` | → 204 (502 si webhook/YouTube KO)                                          |
+| Méthode | Route                         | Body / Réponse                                                                    |
+| ------- | ----------------------------- | --------------------------------------------------------------------------------- |
+| GET     | `/healthz`                    | → `{ok: true}` (healthcheck Docker)                                               |
+| GET     | `/api/status`                 | → `{intervalMinutes, running, lastRunAt, nextRunAt}`                              |
+| GET     | `/api/activity`               | journal en mémoire : `{startedAt, runs[], deliveries[], youtube, discord, feeds}` |
+| GET     | `/api/discord/webhooks`       | `WebhookState[]` (ok/missing/error, nom, serveur, salon), cache 15 min            |
+| POST    | `/api/check`                  | lance une vérification et attend la fin → status ; 409 si déjà en cours           |
+| GET     | `/api/subscriptions`          | → `Subscription[]` (sans `knownVideoIds`)                                         |
+| POST    | `/api/subscriptions`          | `{channel, webhookUrl, message, includeShorts?=true}` → 201 `Subscription`        |
+| PATCH   | `/api/subscriptions/:id`      | `{webhookUrl?, message?, enabled?, includeShorts?}` → `Subscription`              |
+| DELETE  | `/api/subscriptions/:id`      | → 204                                                                             |
+| POST    | `/api/subscriptions/:id/test` | → 204 (502 si webhook/YouTube KO)                                                 |
 
 ## Front (`web/src`)
 
-- Domaines : `subscription` (entité + `SubscriptionRepository {list, create, update, remove, sendTest}` + services `message.ts` : `renderMessage`, `DEFAULT_MESSAGE`, `MESSAGE_PLACEHOLDERS`, `isDiscordWebhookUrl`, `maskWebhookUrl`) ; `monitoring` (`MonitorStatus`, `MonitorRepository {getStatus, triggerCheck}`).
+- Domaines : `subscription` (entité + `SubscriptionRepository {list, create, update, remove, sendTest}` + services `message.ts` : `renderMessage`, `DEFAULT_MESSAGE`, `MESSAGE_PLACEHOLDERS`, `isDiscordWebhookUrl`, `maskWebhookUrl`) ; `monitoring` (`MonitorStatus`, `Activity`, `WebhookState`, `MonitorRepository {getStatus, triggerCheck, getActivity, getWebhookStates}`, services `relay.ts` : `buildRelay` (chaînes ↔ salons, tons), indices `reliability`, `channelActivity`, `reactivity`, `cycleProgress`).
 - Use cases : `application/*/usecases/*UseCases.ts` (classes `execute()`), instanciés dans `infrastructure/container.ts` (`useCases.*`). Les hooks n'appellent **que** `useCases`.
 - HTTP : `infrastructure/http/httpClient.ts` (`httpRequest`, base `VITE_API_BASE_URL` ou `/api`, erreurs → `ApiError`) ; clients par domaine `infrastructure/<domaine>/api/*Api.ts`.
 
-| Route | Page                                                                      |
-| ----- | ------------------------------------------------------------------------- |
-| `/`   | `HomePage` : formulaire d'ajout (gauche, sticky) + cartes des abonnements |
+| Route          | Page                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `/`            | `ControlPage` : scan du relais (`RelayScan`), « En bref » (`BriefTag`), indices, chiffres |
+| `/abonnements` | `SubscriptionsPage` : formulaire d'ajout (gauche, sticky) + cartes des abonnements        |
+| `/journal`     | `JournalPage` : envois Discord, publications lues, passages du poller                     |
 
-| Hook                 | Rôle                                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `useSubscriptions()` | `{subscriptions, loading, error, refresh, create, update, remove, sendTest}`, refresh auto 30 s |
-| `useMonitorStatus()` | `{status, checking, triggerCheck}`, refresh 30 s ; `status === null` = serveur hors ligne       |
-| `useNow(ms=15000)`   | timestamp rafraîchi pour les dates relatives                                                    |
+| Hook                                   | Rôle                                                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `useSubscriptions()`                   | `{subscriptions, loading, error, refresh, create, update, remove, sendTest}`, refresh 30 s      |
+| `useMonitorStatus()`                   | `{status, loading, triggerCheck}`, refresh 30 s ; `status === null` = serveur hors ligne        |
+| `useActivity()` / `useWebhookStates()` | requêtes react-query du journal (30 s) et des webhooks (5 min)                                  |
+| `useNow(ms=15000)`                     | timestamp rafraîchi pour les dates relatives (1 s sur le centre de contrôle : compte à rebours) |
 
-Composants : `SubscriptionForm` (création, ou édition si `subscription` fourni), `SubscriptionCard`, `MessageEditor` (insertion des placeholders au curseur), `MessagePreview` (rendu façon Discord), `MonitorStatusBar`.
+Composants : `Layout` (`AppShell` + section « Services » : YouTube, Discord, Veille), `RelayScan`, `SubscriptionForm`, `SubscriptionCard`, `MessageEditor`, `MessagePreview`, `Toggle`, `ConfirmDialog` (portail dans `<body>`).
+
+Favicon : `web/public/logo.svg` (servi à `/logo.svg`, sans authentification, utilisé par Glance) et `apple-touch-icon.png` (180 px, régénéré depuis le SVG).
 
 ## Points d'attention
 

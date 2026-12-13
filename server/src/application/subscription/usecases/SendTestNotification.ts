@@ -20,8 +20,15 @@ export class SendTestNotification {
     const video = feed.videos[0];
     if (!video) throw new ValidationError("Cette chaîne n'a aucune vidéo publique à envoyer.");
 
-    await this.notifier.send(subscription.webhookUrl, {
-      content: renderMessage(subscription.message, video),
-    });
+    await this.notifier.send(
+      subscription.webhookUrl,
+      { content: renderMessage(subscription.message, video) },
+      {
+        subscriptionId: subscription.id,
+        channelName: subscription.channelName,
+        videoTitle: video.title,
+        videoUrl: video.url,
+      },
+    );
   }
 }

@@ -9,6 +9,8 @@ import type { SendTestNotification } from '../../application/subscription/usecas
 import type { UpdateSubscription } from '../../application/subscription/usecases/UpdateSubscription.js';
 import type { Subscription } from '../../domain/subscription/entities/Subscription.js';
 import { MAX_MESSAGE_LENGTH } from '../../domain/subscription/services/messageTemplate.js';
+import type { ActivityLog } from '../../infrastructure/monitoring/ActivityLog.js';
+import type { DiscordWebhookProbe } from '../../infrastructure/monitoring/DiscordWebhookProbe.js';
 import type { Poller } from '../../infrastructure/scheduler/Poller.js';
 import { GatewayError, NotFoundError, ValidationError } from '../../shared/errors.js';
 import { logger } from '../../shared/logger.js';
@@ -20,6 +22,8 @@ export interface AppDependencies {
   deleteSubscription: DeleteSubscription;
   sendTestNotification: SendTestNotification;
   poller: Poller;
+  activity: ActivityLog;
+  webhookProbe: DiscordWebhookProbe;
   webDistDir: string;
 }
 
@@ -71,6 +75,22 @@ export function createApp(deps: AppDependencies): express.Express {
       return;
     }
     res.json(deps.poller.status());
+  });
+
+  // Journal d'activité (lecture seule, en mémoire depuis le démarrage) : passages, envois Discord, flux lus.
+  api.get('/activity', async (_req, res) => {
+    const snapshot = deps.activity.snapshot();
+    const followed = new Set((await deps.listSubscriptions.execute()).map((s) => s.channelId));
+    const feeds = Object.fromEntries(
+      Object.entries(snapshot.feeds).filter(([channelId]) => followed.has(channelId)),
+    );
+    res.json({ ...snapshot, feeds });
+  });
+
+  // État des webhooks Discord (lecture seule, mis en cache 15 min) : nom, serveur et salon de chacun.
+  api.get('/discord/webhooks', async (_req, res) => {
+    const subscriptions = await deps.listSubscriptions.execute();
+    res.json(await deps.webhookProbe.probeAll(subscriptions.map((s) => s.webhookUrl)));
   });
 
   api.get('/subscriptions', async (_req, res) => {

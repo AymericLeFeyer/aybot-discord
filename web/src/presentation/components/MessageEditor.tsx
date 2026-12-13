@@ -1,8 +1,6 @@
 import { useRef } from 'react';
-import { Button } from '@/presentation/components/ui/button';
-import { Textarea } from '@/presentation/components/ui/textarea';
+import { cx } from 'vibe-design';
 import { MAX_MESSAGE_LENGTH, MESSAGE_PLACEHOLDERS } from '@/domain/subscription/services/message';
-import { cn } from '@/shared/lib/utils';
 
 interface MessageEditorProps {
   id: string;
@@ -27,32 +25,31 @@ export function MessageEditor({ id, value, onChange }: MessageEditorProps) {
 
   return (
     <div className="space-y-2">
-      <Textarea
+      <textarea
         id={id}
         ref={textareaRef}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={4}
         maxLength={MAX_MESSAGE_LENGTH}
-        className="font-mono text-xs"
+        className="block w-full resize-y font-mono text-xs leading-relaxed"
       />
       <div className="flex flex-wrap items-center gap-1.5">
         {MESSAGE_PLACEHOLDERS.map((placeholder) => (
-          <Button
+          <button
             key={placeholder.key}
             type="button"
-            variant="outline"
-            size="xs"
+            className="chip border-line text-muted transition hover:border-hud/60 hover:text-hud"
             onClick={() => insert(placeholder.key)}
-            title={`Insérer ${placeholder.key}`}
+            title={`Insérer ${placeholder.key} (${placeholder.label.toLowerCase()})`}
           >
-            <code>{placeholder.key}</code>
-          </Button>
+            {placeholder.key}
+          </button>
         ))}
         <span
-          className={cn(
-            'ml-auto text-xs text-muted-foreground tabular-nums',
-            value.length > MAX_MESSAGE_LENGTH * 0.9 && 'text-destructive',
+          className={cx(
+            'num ml-auto text-[11px] text-muted',
+            value.length > MAX_MESSAGE_LENGTH * 0.9 && 'text-bad',
           )}
         >
           {value.length}/{MAX_MESSAGE_LENGTH}
